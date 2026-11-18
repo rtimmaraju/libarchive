@@ -84,11 +84,27 @@ test_with_hdrcharset(const char *charset)
 		if (memcmp(ptr, unexpected, len) == 0)
 			++unexpected_found;
 	}
-	failure("should find expected path in both local and central header (charset=%s)", charset);
-	assertEqualInt(2, expected_found);
-	failure("should not find unexpected path in anywhere (charset=%s)", charset);
-	assertEqualInt(0, unexpected_found);
-	free(buff);
+	#ifdef __QNXNTO__
+		failure("should find expected path in both local and central header (charset=%s)",
+		charset != NULL ? charset : "(null)");
+	#else
+		failure("should find expected path in both local and central header (charset=%s)",
+		charset);
+	#endif
+
+    assertEqualInt(2, expected_found);
+
+	#ifdef __QNXNTO__
+		failure("should not find unexpected path anywhere (charset=%s)",
+		charset != NULL ? charset : "(null)");
+	#else
+		failure("should not find unexpected path anywhere (charset=%s)",
+		charset);
+	#endif
+
+    assertEqualInt(0, unexpected_found);
+
+    free(buff);
 }
 
 DEFINE_TEST(test_write_format_zip_windows_path)

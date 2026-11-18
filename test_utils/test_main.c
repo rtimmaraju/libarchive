@@ -96,7 +96,7 @@ extern char **environ;
 #  define USE_POSIX_SPAWN 1
 # endif
 #endif
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(__QNXNTO__)
 # if HAVE_PWD_H && HAVE_GETEUID && HAVE_GETEGID
 #  include <pwd.h>
 #  define RUN_TEST_UNPRIV 1
@@ -582,7 +582,13 @@ failure_finish(void *extra)
 #ifdef EXTRA_DUMP
 	if (extra != NULL) {
 		logprintf("    errno: %d\n", EXTRA_ERRNO(extra));
-		logprintf("   detail: %s\n", EXTRA_DUMP(extra));
+		#ifdef __QNXNTO__
+			const char *detail = EXTRA_DUMP(extra);
+			logprintf("   detail: %s\n",
+				detail != NULL ? detail : "(null)");
+		#else
+			logprintf("   detail: %s\n", EXTRA_DUMP(extra));
+		#endif
 	}
 #endif
 
