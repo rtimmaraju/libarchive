@@ -240,10 +240,22 @@ test_basic(void)
 			assertEqualInt(0, archive_read_disk_can_descend(a));
 		}
 		if (archive_entry_filetype(ae) == AE_IFDIR) {
-			/* Descend into the current object */
-			assertEqualIntA(a, ARCHIVE_OK,
-			    archive_read_disk_descend(a));
-		}
+#ifdef __QNXNTO__
+    int can_descend = archive_read_disk_can_descend(a);
+    int ret = archive_read_disk_descend(a);
+
+    fprintf(stderr,
+        "QNX DESCEND: path=%s can_descend=%d ret=%d\n",
+        archive_entry_pathname(ae),
+        can_descend,
+        ret);
+
+    assertEqualIntA(a, ARCHIVE_OK, ret);
+#else
+    assertEqualIntA(a, ARCHIVE_OK,
+        archive_read_disk_descend(a));
+#endif
+}
 	}
 	/* There is no entry. */
 	assertEqualIntA(a, ARCHIVE_EOF, archive_read_next_header2(a, ae));
@@ -1235,6 +1247,15 @@ test_restore_atime(void)
 	 * Test1: Traversals without archive_read_disk_set_atime_restored().
 	 */
 	failure("Directory traversals should work as well");
+	#ifdef __QNXNTO__
+{
+    char cwd[4096];
+    if (getcwd(cwd, sizeof(cwd)) != NULL)
+        fprintf(stderr, "QNX BEFORE OPEN: cwd=%s\n", cwd);
+    else
+        perror("getcwd BEFORE");
+}
+#endif
 	assertEqualIntA(a, ARCHIVE_OK, archive_read_disk_open(a, "at"));
 	while (file_count--) {
 #ifdef __QNXNTO__
@@ -1293,6 +1314,15 @@ test_restore_atime(void)
 			    archive_read_disk_descend(a));
 		}
 	}
+	#ifdef __QNXNTO__
+{
+    char cwd[4096];
+    if (getcwd(cwd, sizeof(cwd)) != NULL)
+        fprintf(stderr, "QNX AFTER TRAVERSAL: cwd=%s\n", cwd);
+    else
+        perror("getcwd AFTER TRAVERSAL");
+}
+#endif
 	/* There is no entry. */
 	failure("There must be no entry");
 	assertEqualIntA(a, ARCHIVE_EOF, archive_read_next_header2(a, ae));
@@ -1395,6 +1425,15 @@ test_restore_atime(void)
 
 	/* Close the disk object. */
 	assertEqualIntA(a, ARCHIVE_OK, archive_read_close(a));
+	#ifdef __QNXNTO__
+{
+    char cwd[4096];
+    if (getcwd(cwd, sizeof(cwd)) != NULL)
+        fprintf(stderr, "QNX AFTER CLOSE: cwd=%s\n", cwd);
+    else
+        perror("getcwd AFTER CLOSE");
+}
+#endif
 
 	/*
 	 * Test3: Traversals with archive_read_disk_set_atime_restored() but
@@ -1425,7 +1464,17 @@ test_restore_atime(void)
 
     if (ret != ARCHIVE_OK || pathname == NULL) {
         fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
+		if (ret != ARCHIVE_OK || pathname == NULL) {
+    char cwd[4096];
+
+    if (getcwd(cwd, sizeof(cwd)) != NULL)
+        fprintf(stderr, "QNX ON FAILURE: cwd=%s\n", cwd);
+    else
+        perror("getcwd ON FAILURE");
+
+    return;
+}
+        //return; /* Temporary debugging only */
     }
 #else
     assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
