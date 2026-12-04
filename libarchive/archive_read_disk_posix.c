@@ -1683,12 +1683,9 @@ setup_current_filesystem(struct archive_read_disk *a)
 			xr = get_xfer_size(t, -1, tree_current_access_path(t));
 	} else {
 #ifdef HAVE_FSTATVFS
-	r = fstatvfs(tree_current_dir_fd(t), &svfs);
-
-if (r == 0) {
-    xr = get_xfer_size(t, tree_current_dir_fd(t), NULL);
-
-}
+		r = fstatvfs(tree_current_dir_fd(t), &svfs);
+		if (r == 0)
+			xr = get_xfer_size(t, tree_current_dir_fd(t), NULL);
 #else
 		r = statvfs(".", &svfs);
 		if (r == 0)
@@ -1892,10 +1889,9 @@ setup_current_filesystem(struct archive_read_disk *a)
 #endif
 	} else {
 #ifdef HAVE_FSTATVFS
-    r = fstatvfs(tree_current_dir_fd(t), &svfs);
-    if (r == 0) {
-        xr = get_xfer_size(t, tree_current_dir_fd(t), NULL);
-    }
+		r = fstatvfs(tree_current_dir_fd(t), &svfs);
+		if (r == 0)
+			xr = get_xfer_size(t, tree_current_dir_fd(t), NULL);
 #else
 		if (tree_enter_working_dir(t) != 0) {
 			archive_set_error(&a->archive, errno, "fchdir failed");
@@ -2182,10 +2178,8 @@ tree_descent(struct tree *t)
 #if defined(O_DIRECTORY)
 	flag |= O_DIRECTORY;
 #endif
-
-new_fd = open_on_current_dir(t, t->stack->name.s, flag);
-
-__archive_ensure_cloexec_flag(new_fd);
+	new_fd = open_on_current_dir(t, t->stack->name.s, flag);
+	__archive_ensure_cloexec_flag(new_fd);
 	if (new_fd < 0) {
 		t->tree_errno = errno;
 		r = TREE_ERROR_DIR;
@@ -2255,18 +2249,16 @@ tree_ascend(struct tree *t)
 static int
 tree_enter_initial_dir(struct tree *t)
 {
-    int r = 0;
-    if ((t->flags & onInitialDir) == 0) {
-		
-        r = fchdir(t->initial_dir_fd);
+	int r = 0;
 
-        if (r == 0) {
-            t->flags &= ~onWorkingDir;
-            t->flags |= onInitialDir;
-        }
-    }
-
-    return (r);
+	if ((t->flags & onInitialDir) == 0) {
+		r = fchdir(t->initial_dir_fd);
+		if (r == 0) {
+			t->flags &= ~onWorkingDir;
+			t->flags |= onInitialDir;
+		}
+	}
+	return (r);
 }
 
 /*
@@ -2275,19 +2267,21 @@ tree_enter_initial_dir(struct tree *t)
 static int
 tree_enter_working_dir(struct tree *t)
 {
-    int r = 0;
+	int r = 0;
 
- if (t->depth > 0 && (t->flags & onWorkingDir) == 0) {
-
-    r = fchdir(t->working_dir_fd);
-
-        if (r == 0) {
-            t->flags &= ~onInitialDir;
-            t->flags |= onWorkingDir;
-        }
-    }
-
-    return (r);
+	/*
+	 * Change the current directory if really needed.
+	 * Sometimes this is unneeded when we did not do
+	 * descent.
+	 */
+	if (t->depth > 0 && (t->flags & onWorkingDir) == 0) {
+		r = fchdir(t->working_dir_fd);
+		if (r == 0) {
+			t->flags &= ~onInitialDir;
+			t->flags |= onWorkingDir;
+		}
+	}
+	return (r);
 }
 
 static int
