@@ -111,26 +111,19 @@ test_basic(void)
 	assertEqualIntA(a, ARCHIVE_OK, archive_read_disk_open(a, "dir1"));
 
 	while (file_count--) {
-		#ifndef __QNXNTO__
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#else
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+		#ifdef __QNXNTO__
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "QNX DEBUG: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "QNX DEBUG: Invalid archive entry\n");
-        return;
-    }
-#endif
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				failure("Invalid archive entry on QNX");
+				assert(0);
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 		if (strcmp(archive_entry_pathname(ae), "dir1") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
 			assertEqualInt(1, archive_read_disk_can_descend(a));
@@ -240,21 +233,15 @@ test_basic(void)
 			assertEqualInt(0, archive_read_disk_can_descend(a));
 		}
 		if (archive_entry_filetype(ae) == AE_IFDIR) {
-#ifdef __QNXNTO__
-    int can_descend = archive_read_disk_can_descend(a);
-    int ret = archive_read_disk_descend(a);
-
-    fprintf(stderr,
-        "QNX DESCEND: path=%s can_descend=%d ret=%d\n",
-        archive_entry_pathname(ae),
-        can_descend,
-        ret);
-
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-#else
-    assertEqualIntA(a, ARCHIVE_OK,
-        archive_read_disk_descend(a));
-#endif
+		#ifdef __QNXNTO__
+			int ret = archive_read_disk_descend(a);
+			assertEqualIntA(a, ARCHIVE_OK, ret);
+		#else
+			/* Descend into the current object */
+                       assertEqualIntA(a, ARCHIVE_OK,
+                          archive_read_disk_descend(a));
+               }
+		#endif
 }
 	}
 	/* There is no entry. */
@@ -271,25 +258,16 @@ test_basic(void)
 	file_count = 12;
 	while (file_count--) {
 		#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 
 		if (wcscmp(archive_entry_pathname_w(ae), L"dir1") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
@@ -417,26 +395,18 @@ test_basic(void)
 	assertEqualIntA(a, ARCHIVE_OK, archive_read_disk_open(a, "dir1/file1"));
 
 	/* dir1/file1 */
+	/* dir1/file1 */
 	#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+		int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+		assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
+		if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+			return;
+		}
+	#else
+		assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+	#endif
 
 	assertEqualInt(0, archive_read_disk_can_descend(a));
 	assertEqualString(archive_entry_pathname(ae), "dir1/file1");
@@ -685,25 +655,19 @@ test_symlink_hybrid(void)
 
 	while (file_count--) {
 		#ifndef __QNXNTO__
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#else
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#else
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "QNX DEBUG: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				failure("Invalid archive entry on QNX");
+				assert(0);
+				return;
+			}
+		#endif
 
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "QNX DEBUG: Invalid archive entry\n");
-        return;
-    }
-#endif
 		if (strcmp(archive_entry_pathname(ae), "h/ld1") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
 		} else if (strcmp(archive_entry_pathname(ae),
@@ -758,25 +722,18 @@ test_symlink_hybrid(void)
 
 	while (file_count--) {
 		#ifndef __QNXNTO__
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#else
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#else
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "QNX DEBUG: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "QNX DEBUG: Invalid archive entry\n");
-        return;
-    }
-#endif
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				failure("Invalid archive entry on QNX");
+				assert(0);
+				return;
+			}
+		#endif
 		if (strcmp(archive_entry_pathname(ae), "h") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
 		} else if (strcmp(archive_entry_pathname(ae), "h/d1") == 0) {
@@ -880,28 +837,18 @@ test_symlink_logical(void)
 	file_count = 5;
 
 	while (file_count--) {
-#ifdef __QNXNTO__
-    int ret = archive_read_next_header(a, &ae);
-    const char *pathname =
-        (ret == ARCHIVE_OK && ae != NULL)
-            ? archive_entry_pathname(ae) : NULL;
+		#ifdef __QNXNTO__
+			int ret = archive_read_next_header(a, &ae);
 
-    fprintf(stderr,
-        "LOGICAL FIRST LOOP: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "LOGICAL FIRST LOOP: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header(a, &ae));
-#endif
+			if (ret != ARCHIVE_OK || ae == NULL ||
+				archive_entry_pathname(ae) == NULL) {
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header(a, &ae));
+		#endif
 		if (strcmp(archive_entry_pathname(ae), "l/ld1") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
 		} else if (strcmp(archive_entry_pathname(ae),
@@ -966,28 +913,18 @@ test_symlink_logical(void)
 	file_count = 13;
 
 	while (file_count--) {
-#ifdef __QNXNTO__
-    int ret = archive_read_next_header(a, &ae);
-    const char *pathname =
-        (ret == ARCHIVE_OK && ae != NULL)
-            ? archive_entry_pathname(ae) : NULL;
+		#ifdef __QNXNTO__
+			int ret = archive_read_next_header(a, &ae);
 
-    fprintf(stderr,
-        "LOGICAL FIRST LOOP: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "LOGICAL FIRST LOOP: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header(a, &ae));
-#endif
+			if (ret != ARCHIVE_OK || ae == NULL ||
+				archive_entry_pathname(ae) == NULL) {
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header(a, &ae));
+		#endif
 		if (strcmp(archive_entry_pathname(ae), "l") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
 		} else if (strcmp(archive_entry_pathname(ae), "l/d1") == 0) {
@@ -1151,25 +1088,16 @@ test_symlink_logical_loop(void)
 
 	while (file_count--) {
 		#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 
 		if (strcmp(archive_entry_pathname(ae), "l2/d1") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
@@ -1247,37 +1175,20 @@ test_restore_atime(void)
 	 * Test1: Traversals without archive_read_disk_set_atime_restored().
 	 */
 	failure("Directory traversals should work as well");
-	#ifdef __QNXNTO__
-{
-    char cwd[4096];
-    if (getcwd(cwd, sizeof(cwd)) != NULL)
-        fprintf(stderr, "QNX BEFORE OPEN: cwd=%s\n", cwd);
-    else
-        perror("getcwd BEFORE");
-}
-#endif
 	assertEqualIntA(a, ARCHIVE_OK, archive_read_disk_open(a, "at"));
 	while (file_count--) {
-#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+		#ifdef __QNXNTO__
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "ATIME TEST1: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "ATIME TEST1: invalid entry\n");
-        return;
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
 		if (strcmp(archive_entry_pathname(ae), "at") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
 		} else if (strcmp(archive_entry_pathname(ae), "at/f1") == 0) {
@@ -1314,15 +1225,7 @@ test_restore_atime(void)
 			    archive_read_disk_descend(a));
 		}
 	}
-	#ifdef __QNXNTO__
-{
-    char cwd[4096];
-    if (getcwd(cwd, sizeof(cwd)) != NULL)
-        fprintf(stderr, "QNX AFTER TRAVERSAL: cwd=%s\n", cwd);
-    else
-        perror("getcwd AFTER TRAVERSAL");
-}
-#endif
+
 	/* There is no entry. */
 	failure("There must be no entry");
 	assertEqualIntA(a, ARCHIVE_EOF, archive_read_next_header2(a, ae));
@@ -1354,26 +1257,18 @@ test_restore_atime(void)
 
 	failure("Directory traversals should work as well");
 	while (file_count--) {
-#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+		#ifdef __QNXNTO__
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "ATIME TEST1: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "ATIME TEST1: invalid entry\n");
-        return;
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK,
+				archive_read_next_header2(a, ae));
+		#endif
 		if (strcmp(archive_entry_pathname(ae), "at") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
 		} else if (strcmp(archive_entry_pathname(ae), "at/f1") == 0) {
@@ -1425,15 +1320,6 @@ test_restore_atime(void)
 
 	/* Close the disk object. */
 	assertEqualIntA(a, ARCHIVE_OK, archive_read_close(a));
-	#ifdef __QNXNTO__
-{
-    char cwd[4096];
-    if (getcwd(cwd, sizeof(cwd)) != NULL)
-        fprintf(stderr, "QNX AFTER CLOSE: cwd=%s\n", cwd);
-    else
-        perror("getcwd AFTER CLOSE");
-}
-#endif
 
 	/*
 	 * Test3: Traversals with archive_read_disk_set_atime_restored() but
@@ -1450,35 +1336,16 @@ test_restore_atime(void)
 	failure("Directory traversals should work as well");
 	while (file_count--) {
 		#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-		if (ret != ARCHIVE_OK || pathname == NULL) {
-    char cwd[4096];
-
-    if (getcwd(cwd, sizeof(cwd)) != NULL)
-        fprintf(stderr, "QNX ON FAILURE: cwd=%s\n", cwd);
-    else
-        perror("getcwd ON FAILURE");
-
-    return;
-}
-        //return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 
 		if (strcmp(archive_entry_pathname(ae), "at") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
@@ -1540,26 +1407,17 @@ test_restore_atime(void)
 	failure("Directory traversals should work as well");
 	while (file_count--) {
 		#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
-
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK,
+				archive_read_next_header2(a, ae));
+		#endif
 		if (strcmp(archive_entry_pathname(ae), "at") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
 		} else if (strcmp(archive_entry_pathname(ae), "at/fe") == 0) {
@@ -1661,25 +1519,16 @@ test_callbacks(void)
 	while (file_count--) {
 		archive_entry_clear(ae);
 		#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 
 		failure("File 'cb/f2' should be exclueded");
 		assert(strcmp(archive_entry_pathname(ae), "cb/f2") != 0);
@@ -1735,26 +1584,18 @@ test_callbacks(void)
 	while (file_count--) {
 		archive_entry_clear(ae);
 		#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
-
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				failure("Failed to read a valid archive entry on QNX");
+				assert(0);
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 		failure("File 'cb/f1' should be excluded");
 		assert(strcmp(archive_entry_pathname(ae), "cb/f1") != 0);
 		if (strcmp(archive_entry_pathname(ae), "cb") == 0) {
@@ -1824,25 +1665,18 @@ test_nodump(void)
 	while (file_count--) {
 		archive_entry_clear(ae);
 		#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				failure("Invalid archive entry on QNX");
+				assert(0);
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 
 		if (strcmp(archive_entry_pathname(ae), "nd") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
@@ -1904,26 +1738,18 @@ test_nodump(void)
 	while (file_count--) {
 		archive_entry_clear(ae);
 		#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
-
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				failure("Invalid archive entry on QNX");
+				assert(0);
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 		failure("File 'nd/f2' should be exclueded");
 		assert(strcmp(archive_entry_pathname(ae), "nd/f2") != 0);
 		if (strcmp(archive_entry_pathname(ae), "nd") == 0) {
@@ -2003,25 +1829,18 @@ test_parent(void)
 	while (file_count--) {
 		archive_entry_clear(ae);
 		#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				failure("Invalid archive entry on QNX");
+				assert(0);
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 
 		if (strcmp(archive_entry_pathname(ae), ".") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
@@ -2072,25 +1891,18 @@ test_parent(void)
 	while (file_count--) {
 		archive_entry_clear(ae);
 		#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				failure("Invalid archive entry on QNX");
+				assert(0);
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 
 		if (strcmp(archive_entry_pathname(ae), "lock/dir1") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
@@ -2139,25 +1951,18 @@ test_parent(void)
 	while (file_count--) {
 		archive_entry_clear(ae);
 		#ifdef __QNXNTO__
-    int ret = archive_read_next_header2(a, ae);
-    const char *pathname = archive_entry_pathname(ae);
+			int ret = archive_read_next_header2(a, ae);
 
-    fprintf(stderr,
-        "CALLBACK TEST2: ret=%d errno=%d error=%s pathname=%s\n",
-        ret,
-        archive_errno(a),
-        archive_error_string(a) ? archive_error_string(a) : "(none)",
-        pathname ? pathname : "NULL");
+			assertEqualIntA(a, ARCHIVE_OK, ret);
 
-    assertEqualIntA(a, ARCHIVE_OK, ret);
-
-    if (ret != ARCHIVE_OK || pathname == NULL) {
-        fprintf(stderr, "CALLBACK TEST2: invalid entry\n");
-        return; /* Temporary debugging only */
-    }
-#else
-    assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
-#endif
+			if (ret != ARCHIVE_OK || archive_entry_pathname(ae) == NULL) {
+				failure("Invalid archive entry on QNX");
+				assert(0);
+				return;
+			}
+		#else
+			assertEqualIntA(a, ARCHIVE_OK, archive_read_next_header2(a, ae));
+		#endif
 
 		if (strcmp(archive_entry_pathname(ae), "lock/dir1/.") == 0) {
 			assertEqualInt(archive_entry_filetype(ae), AE_IFDIR);
