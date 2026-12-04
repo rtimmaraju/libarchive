@@ -1685,35 +1685,9 @@ setup_current_filesystem(struct archive_read_disk *a)
 #ifdef HAVE_FSTATVFS
 	r = fstatvfs(tree_current_dir_fd(t), &svfs);
 
-#ifdef __QNXNTO__
-{
-    int saved_errno = errno;
-
-    fprintf(stderr,
-        "QNX FSTATVFS: fd=%d ret=%d errno=%d\n",
-        tree_current_dir_fd(t),
-        r,
-        r == -1 ? saved_errno : 0);
-
-    errno = saved_errno;
-}
-#endif
-
 if (r == 0) {
     xr = get_xfer_size(t, tree_current_dir_fd(t), NULL);
 
-#ifdef __QNXNTO__
-    {
-        int saved_errno = errno;
-
-        fprintf(stderr,
-            "QNX GET_XFER_SIZE: ret=%d errno=%d\n",
-            xr,
-            xr == -1 ? saved_errno : 0);
-
-        errno = saved_errno;
-    }
-#endif
 }
 #else
 		r = statvfs(".", &svfs);
@@ -1919,32 +1893,8 @@ setup_current_filesystem(struct archive_read_disk *a)
 	} else {
 #ifdef HAVE_FSTATVFS
     r = fstatvfs(tree_current_dir_fd(t), &svfs);
-
-#ifdef __QNXNTO__
-    {
-        int saved_errno = errno;
-        fprintf(stderr,
-            "QNX FSTATVFS: fd=%d ret=%d errno=%d\n",
-            tree_current_dir_fd(t),
-            r,
-            r == -1 ? saved_errno : 0);
-        errno = saved_errno;
-    }
-#endif
-
     if (r == 0) {
         xr = get_xfer_size(t, tree_current_dir_fd(t), NULL);
-
-#ifdef __QNXNTO__
-        {
-            int saved_errno = errno;
-            fprintf(stderr,
-                "QNX GET_XFER_SIZE: ret=%d errno=%d\n",
-                xr,
-                xr == -1 ? saved_errno : 0);
-            errno = saved_errno;
-        }
-#endif
     }
 #else
 		if (tree_enter_working_dir(t) != 0) {
@@ -2202,11 +2152,11 @@ tree_reopen(struct tree *t, const char *path, int restore_time)
 	t->stack->flags = needsFirstVisit;
 	t->maxOpenCount = t->openCount = 1;
 	#ifdef __QNXNTO__
-    t->initial_dir_fd = open(".",
-        O_RDONLY | O_CLOEXEC | O_DIRECTORY);
-#else
-    t->initial_dir_fd = open(".", O_RDONLY | O_CLOEXEC);
-#endif
+		t->initial_dir_fd = open(".",
+			O_RDONLY | O_CLOEXEC | O_DIRECTORY);
+	#else
+		t->initial_dir_fd = open(".", O_RDONLY | O_CLOEXEC);
+	#endif
 #if defined(O_PATH) || defined(O_SEARCH) || \
  (defined(__FreeBSD__) && defined(O_EXEC))
 	/*
@@ -2219,13 +2169,6 @@ tree_reopen(struct tree *t, const char *path, int restore_time)
 #endif
 	__archive_ensure_cloexec_flag(t->initial_dir_fd);
 	t->working_dir_fd = tree_dup(t->initial_dir_fd);
-	#ifdef __QNXNTO__
-fprintf(stderr,
-    "QNX TREE REOPEN: initial_fd=%d working_fd=%d errno=%d\n",
-    t->initial_dir_fd,
-    t->working_dir_fd,
-    errno);
-#endif
 	return (t);
 }
 
@@ -2239,36 +2182,8 @@ tree_descent(struct tree *t)
 #if defined(O_DIRECTORY)
 	flag |= O_DIRECTORY;
 #endif
-	#ifdef __QNXNTO__
-{
-    char cwd[4096];
-
-    fprintf(stderr,
-        "QNX TREE DESCENT BEFORE: name=%s dirfd=%d flags=0x%x\n",
-        t->stack->name.s,
-        tree_current_dir_fd(t),
-        flag);
-
-    if (getcwd(cwd, sizeof(cwd)) != NULL)
-        fprintf(stderr, "QNX TREE DESCENT CWD=%s\n", cwd);
-}
-#endif
 
 new_fd = open_on_current_dir(t, t->stack->name.s, flag);
-
-#ifdef __QNXNTO__
-{
-    int saved_errno = errno;
-
-    fprintf(stderr,
-        "QNX TREE DESCENT AFTER: name=%s new_fd=%d errno=%d\n",
-        t->stack->name.s,
-        new_fd,
-        new_fd < 0 ? saved_errno : 0);
-
-    errno = saved_errno;
-}
-#endif
 
 __archive_ensure_cloexec_flag(new_fd);
 	if (new_fd < 0) {
@@ -2305,13 +2220,13 @@ tree_ascend(struct tree *t)
 	if (te->flags & isDirLink)
 		new_fd = te->symlink_parent_fd;
 	else {
-#ifdef __QNXNTO__
-    new_fd = open_on_current_dir(t, "..",
-        O_RDONLY | O_CLOEXEC | O_DIRECTORY);
-#else
-    new_fd = open_on_current_dir(t, "..",
-        O_RDONLY | O_CLOEXEC);
-#endif
+	#ifdef __QNXNTO__
+		new_fd = open_on_current_dir(t, "..",
+			O_RDONLY | O_CLOEXEC | O_DIRECTORY);
+	#else
+		new_fd = open_on_current_dir(t, "..",
+			O_RDONLY | O_CLOEXEC);
+	#endif
 
     __archive_ensure_cloexec_flag(new_fd);
 }
@@ -2341,53 +2256,9 @@ static int
 tree_enter_initial_dir(struct tree *t)
 {
     int r = 0;
-
-#ifdef __QNXNTO__
-    char cwd[4096];
-
-    fprintf(stderr,
-        "QNX INITIAL DIR: initial_fd=%d flags=0x%x onInitialDir=%d\n",
-        t->initial_dir_fd,
-        t->flags,
-        (t->flags & onInitialDir) != 0);
-
-    if (getcwd(cwd, sizeof(cwd)) != NULL)
-        fprintf(stderr, "QNX INITIAL BEFORE: cwd=%s\n", cwd);
-#endif
-
     if ((t->flags & onInitialDir) == 0) {
-		#ifdef __QNXNTO__
-{
-    int initial_flags = fcntl(t->initial_dir_fd, F_GETFL);
-    int working_flags = fcntl(t->working_dir_fd, F_GETFL);
-
-    fprintf(stderr,
-        "QNX FD FLAGS: initial_fd=%d flags=0x%x "
-        "working_fd=%d flags=0x%x\n",
-        t->initial_dir_fd,
-        initial_flags,
-        t->working_dir_fd,
-        working_flags);
-}
-#endif
+		
         r = fchdir(t->initial_dir_fd);
-
-#ifdef __QNXNTO__
-        {
-            int saved_errno = errno;
-
-            fprintf(stderr,
-                "QNX INITIAL FCHDIR: fd=%d ret=%d errno=%d\n",
-                t->initial_dir_fd,
-                r,
-                r != 0 ? saved_errno : 0);
-
-            if (getcwd(cwd, sizeof(cwd)) != NULL)
-                fprintf(stderr, "QNX INITIAL AFTER: cwd=%s\n", cwd);
-
-            errno = saved_errno;
-        }
-#endif
 
         if (r == 0) {
             t->flags &= ~onWorkingDir;
@@ -2406,61 +2277,9 @@ tree_enter_working_dir(struct tree *t)
 {
     int r = 0;
 
-#ifdef __QNXNTO__
-    char cwd[4096];
-
-    fprintf(stderr,
-        "QNX ENTER WORKING DIR: depth=%d flags=0x%x "
-        "working_fd=%d onWorkingDir=%d\n",
-        t->depth,
-        t->flags,
-        t->working_dir_fd,
-        (t->flags & onWorkingDir) != 0);
-
-    if (getcwd(cwd, sizeof(cwd)) != NULL)
-        fprintf(stderr, "QNX BEFORE FCHDIR: cwd=%s\n", cwd);
-#endif
-
  if (t->depth > 0 && (t->flags & onWorkingDir) == 0) {
 
-#ifdef __QNXNTO__
-    {
-        struct stat st;
-        int fd = t->working_dir_fd;
-
-        if (fstat(fd, &st) == 0) {
-            fprintf(stderr,
-                "QNX FD CHECK: fd=%d mode=%o isdir=%d\n",
-                fd,
-                (unsigned)st.st_mode,
-                S_ISDIR(st.st_mode));
-        } else {
-            fprintf(stderr,
-                "QNX FD CHECK: fd=%d fstat failed errno=%d\n",
-                fd, errno);
-        }
-    }
-#endif
-
     r = fchdir(t->working_dir_fd);
-
-#ifdef __QNXNTO__
-        {
-            int saved_errno = errno;
-
-            fprintf(stderr,
-                "QNX FCHDIR: fd=%d ret=%d errno=%d\n",
-                t->working_dir_fd,
-                r,
-                r != 0 ? saved_errno : 0);
-
-            if (getcwd(cwd, sizeof(cwd)) != NULL)
-                fprintf(stderr,
-                    "QNX AFTER FCHDIR: cwd=%s\n", cwd);
-
-            errno = saved_errno;
-        }
-#endif
 
         if (r == 0) {
             t->flags &= ~onInitialDir;
